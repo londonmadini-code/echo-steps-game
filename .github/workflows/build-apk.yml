@@ -5,14 +5,18 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'EchoSteps_Android_Project.zip'
+      - '**.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -21,9 +25,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -31,14 +32,16 @@ jobs:
 
       - name: Unpack Android project
         run: |
-          unzip -o EchoSteps_Android_Project.zip -d .
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d .
           test -d EchoStepsAndroid
 
       - name: Build debug APK
         working-directory: EchoStepsAndroid
         run: gradle assembleDebug
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Echo-Steps-APK
